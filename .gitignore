@@ -1,0 +1,30 @@
+# Build and package output
+out/
+Packages/
+_PackageInt/
+PackageSources/modules/*.wasm
+PackageSources/html_ui/
+
+# EFB dependencies and generated frontend
+Sources/Efb/.sdk/
+Sources/Efb/node_modules/
+Sources/Efb/dist/
+
+# Visual Studio and native build artifacts
+.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.VC.opendb
+*.obj
+*.lib
+*.dll
+*.pdb
+*.ilk
+
+# Logs, caches, and operating-system metadata
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+Desktop.ini

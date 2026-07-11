@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MSFS State Keeper">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5bb7ff"/>
+      <stop offset="1" stop-color="#2378d0"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#bg)"/>
+  <path d="M17 43V20h7l8 13 8-13h7v23h-7V31l-8 12-8-12v12z" fill="#071522"/>
+  <path d="M13 49h38" stroke="#dff2ff" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+</svg>

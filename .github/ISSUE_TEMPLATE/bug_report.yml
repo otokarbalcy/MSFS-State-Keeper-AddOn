@@ -1,0 +1,51 @@
+name: Bug report
+description: Report a reproducible MSFS State Keeper Add-on problem.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Add-on version
+      placeholder: "0.2.1"
+    validations:
+      required: true
+  - type: input
+    id: simulator
+    attributes:
+      label: MSFS 2024 version and distribution
+      placeholder: "1.x.x, Microsoft Store / Steam"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Include the expected result and the actual result.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      placeholder: |
+        1. Load ...
+        2. Open EFB ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Developer Mode console output
+      description: Paste entries containing `MSFS State Keeper` and remove personal data.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: Only one `msfs-state-keeper-addon` folder is installed in Community2024.
+          required: true
+        - label: I restarted MSFS after replacing the package.
+          required: true

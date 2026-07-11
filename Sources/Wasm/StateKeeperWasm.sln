@@ -1,0 +1,25 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 16
+VisualStudioVersion = 16.0.29806.167
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "StateKeeperWasm", "StateKeeperWasm.vcxproj", "{EF7AF071-06A9-4A93-9A23-B7624FD21B35}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|MSFS = Debug|MSFS
+		Release|MSFS = Release|MSFS
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{EF7AF071-06A9-4A93-9A23-B7624FD21B35}.Debug|MSFS.ActiveCfg = Debug|MSFS
+		{EF7AF071-06A9-4A93-9A23-B7624FD21B35}.Debug|MSFS.Build.0 = Debug|MSFS
+		{EF7AF071-06A9-4A93-9A23-B7624FD21B35}.Release|MSFS.ActiveCfg = Release|MSFS
+		{EF7AF071-06A9-4A93-9A23-B7624FD21B35}.Release|MSFS.Build.0 = Release|MSFS
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {9C55F937-7431-4A1E-BBD0-D48E84AECA62}
+	EndGlobalSection
+EndGlobal

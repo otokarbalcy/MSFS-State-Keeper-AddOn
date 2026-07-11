@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    runs-on: windows-2022
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verify repository metadata and CommBus client
+        shell: pwsh
+        run: ./verify.ps1
+
+      - name: Build and test simulator-independent core
+        shell: pwsh
+        run: ./build.ps1 -CoreOnly
+
+      - name: Explain SDK boundary
+        shell: pwsh
+        run: Write-Host "WASM and EFB production builds require a locally installed MSFS 2024 SDK and are validated before release."

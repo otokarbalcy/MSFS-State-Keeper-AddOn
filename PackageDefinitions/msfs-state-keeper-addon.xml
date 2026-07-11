@@ -1,0 +1,31 @@
+<AssetPackage Name="msfs-state-keeper-addon" Version="0.2.1">
+	<ItemSettings>
+		<ContentType>MISC</ContentType>
+		<Title>MSFS State Keeper Add-on</Title>
+		<Manufacturer/>
+		<Creator>MSFS State Keeper contributors</Creator>
+	</ItemSettings>
+	<Flags>
+		<VisibleInStore>false</VisibleInStore>
+		<CanBeReferenced>false</CanBeReferenced>
+	</Flags>
+	<PackageOrderHint>MISC</PackageOrderHint>
+	<AssetGroups>
+		<AssetGroup Name="StateKeeperStandaloneModule">
+			<Type Version="0">Copy</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\modules\</AssetDir>
+			<OutputDir>modules\</OutputDir>
+		</AssetGroup>
+		<AssetGroup Name="StateKeeperEfbApp">
+			<Type Version="0">Copy</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\html_ui\efb_ui\efb_apps\MSFSStateKeeper\</AssetDir>
+			<OutputDir>html_ui\efb_ui\efb_apps\MSFSStateKeeper\</OutputDir>
+		</AssetGroup>
+	</AssetGroups>
+</AssetPackage>

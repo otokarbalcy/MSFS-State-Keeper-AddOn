@@ -1,0 +1,7 @@
+<Project Version="2" Name="StateKeeperAddonProject" FolderName="Packages">
+	<OutputDirectory>.</OutputDirectory>
+	<TemporaryOutputDirectory>_PackageInt</TemporaryOutputDirectory>
+	<Packages>
+		<Package>PackageDefinitions\msfs-state-keeper-addon.xml</Package>
+	</Packages>
+</Project>

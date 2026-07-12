@@ -23,3 +23,11 @@ Restore is limited to the catalog in `Sources/Core/StateKeeperTypes.cpp`. Profil
 ## Persistence
 
 `/work` is the persistent, package-private writable filesystem exposed by MSFS WASM. Package content is read-only at runtime. The module writes a primary JSON repository plus a backup and uses a temporary file during replacement.
+
+At a cold simulator start, repository hydration is retried after the first ready aircraft snapshot. No command or profile write is accepted until the primary or backup repository has loaded, or repeated in-flight checks confirm that no repository exists. If files exist but neither decodes, writes remain locked so corrupt or temporarily unavailable data cannot be replaced by defaults.
+
+Automatic restore starts after cockpit stabilization. The reset guard suppresses transient observations immediately after each transmission. A normal below-threshold restore enters recording after one guard; a bulk-latched restore enters recording only after full convergence. Below-threshold operator changes then update the profile without automatic re-restore.
+
+During startup and normal recording, the core compares the cockpit with the saved profile. A simultaneous mismatch count strictly greater than the persisted `bulk_change_threshold` is classified as an aircraft bulk reset/default event; the default threshold is 3. The profile remains unchanged and bulk restore becomes latched. After each reset guard, the module sends only values that still differ and repeats until the mismatch count reaches zero. Disabling automatic restore cancels the latch immediately.
+
+The EFB reads `bulk_change_threshold` and `bulk_restore_active` from CommBus state and changes the threshold through a versioned command. WASM clamps the setting to the 1-24 allowlist range, marks the repository dirty, and persists it through the normal debounced `/work` save path.

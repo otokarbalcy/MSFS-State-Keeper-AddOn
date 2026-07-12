@@ -89,6 +89,10 @@ Update these files together:
 - first flight learns a profile after stabilization,
 - changes are saved after the debounce interval,
 - the next matching flight restores the profile,
+- a cold simulator start does not write until `/work` repository hydration completes,
+- a mismatch count above the configured bulk threshold preserves the profile and retries remaining restores until complete convergence,
+- changing the EFB bulk threshold updates CommBus state and survives a new simulator session,
+- below-threshold operator changes after the startup reset guard are recorded without automatic re-restore,
 - manual restore, automatic-restore switch, recording switch, and confirmed learning work,
 - closing EFB does not stop headless restore or recording,
 - Developer Mode console contains no new `MSFS State Keeper` errors.

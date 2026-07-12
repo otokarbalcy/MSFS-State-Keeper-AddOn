@@ -23,13 +23,23 @@ let observed = null;
 let connected = false;
 client.subscribe((state) => { observed = state; });
 client.subscribeConnection((value) => { connected = value; });
-handlers.get(STATE_EVENT)(JSON.stringify({ protocol: 1, phase: "armed", profile_exists: true }));
+handlers.get(STATE_EVENT)(JSON.stringify({
+  protocol: 1,
+  phase: "armed",
+  profile_exists: true,
+  bulk_change_threshold: 5,
+  bulk_restore_active: true,
+}));
 assert.equal(observed.phase, "armed");
 assert.equal(observed.profile_exists, true);
+assert.equal(observed.bulk_change_threshold, 5);
+assert.equal(observed.bulk_restore_active, true);
 assert.equal(connected, true);
 
 client.setAutoRestore(true);
 assert.deepEqual(calls.at(-1), [COMMAND_EVENT, { protocol: 1, command: "set_auto_restore", enabled: true }]);
+client.setBulkChangeThreshold(4);
+assert.deepEqual(calls.at(-1), [COMMAND_EVENT, { protocol: 1, command: "set_bulk_change_threshold", threshold: 4 }]);
 client.restoreNow();
 assert.equal(calls.at(-1)[1].command, "restore_now");
 assert.equal(client.receiveState("not-json"), false);

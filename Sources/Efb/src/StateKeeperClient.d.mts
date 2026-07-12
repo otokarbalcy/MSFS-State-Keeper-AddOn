@@ -10,6 +10,8 @@ export interface StateKeeperState {
   profile_exists: boolean;
   auto_restore: boolean;
   recording_enabled: boolean;
+  bulk_change_threshold: number;
+  bulk_restore_active: boolean;
   identity: StateKeeperIdentity;
   current_values: Record<string, number>;
   saved_values: Record<string, number>;
@@ -34,6 +36,7 @@ export declare class StateKeeperClient {
   learnCurrent(): boolean;
   setAutoRestore(enabled: boolean): boolean;
   setRecording(enabled: boolean): boolean;
+  setBulkChangeThreshold(threshold: number): boolean;
 }
 
 export declare function defaultState(): StateKeeperState;

@@ -74,6 +74,8 @@ class StateKeeperPage extends GamepadUiView<HTMLDivElement, StateKeeperPageProps
   private readonly aircraftLabel = Subject.create("No aircraft detected");
   private readonly profileLabel = Subject.create("No profile");
   private readonly trackedLabel = Subject.create("0 values");
+  private readonly bulkRetryLabel = Subject.create("Idle");
+  private readonly bulkThresholdLabel = Subject.create("3");
   private readonly savedValuesText = Subject.create("No saved values.");
   private readonly notice = Subject.create("The standalone module continues working while EFB is closed.");
   private readonly autoRestore = Subject.create(true);
@@ -87,6 +89,7 @@ class StateKeeperPage extends GamepadUiView<HTMLDivElement, StateKeeperPageProps
   private learnConfirmationTimer?: number;
   private connectRetryTimer?: number;
   private learnConfirmationArmed = false;
+  private bulkThreshold = 3;
   private currentState?: StateKeeperState;
 
   public onAfterRender(node: VNode): void {
@@ -149,6 +152,9 @@ class StateKeeperPage extends GamepadUiView<HTMLDivElement, StateKeeperPageProps
     this.profileLabel.set(state.profile_exists ? "Saved profile available" : "No saved profile");
     this.autoRestore.set(Boolean(state.auto_restore));
     this.recording.set(Boolean(state.recording_enabled));
+    this.bulkThreshold = Math.min(24, Math.max(1, Math.trunc(Number(state.bulk_change_threshold) || 3)));
+    this.bulkThresholdLabel.set(String(this.bulkThreshold));
+    this.bulkRetryLabel.set(state.bulk_restore_active ? "Retrying until matched" : "Idle");
     this.restoreDisabled.set(!state.profile_exists);
 
     const entries = Object.entries(state.saved_values ?? {}).sort(([left], [right]) => left.localeCompare(right));
@@ -189,6 +195,18 @@ class StateKeeperPage extends GamepadUiView<HTMLDivElement, StateKeeperPageProps
     }
   }
 
+  private adjustBulkThreshold(delta: number): void {
+    const next = Math.min(24, Math.max(1, this.bulkThreshold + delta));
+    if (next === this.bulkThreshold) {
+      return;
+    }
+    if (this.client.setBulkChangeThreshold(next)) {
+      this.bulkThreshold = next;
+      this.bulkThresholdLabel.set(String(next));
+      this.notice.set(`Bulk threshold set to ${next}; retry starts above this value.`);
+    }
+  }
+
   public render(): TVNode<HTMLDivElement> {
     return (
       <div ref={this.gamepadUiViewRef} class="state-keeper">
@@ -209,6 +227,7 @@ class StateKeeperPage extends GamepadUiView<HTMLDivElement, StateKeeperPageProps
           <div><span>State</span><strong>{this.phaseLabel}</strong></div>
           <div><span>Profile</span><strong>{this.profileLabel}</strong></div>
           <div><span>Tracked</span><strong>{this.trackedLabel}</strong></div>
+          <div><span>Bulk retry</span><strong>{this.bulkRetryLabel}</strong></div>
         </section>
 
         <section class="state-keeper__actions">
@@ -228,7 +247,7 @@ class StateKeeperPage extends GamepadUiView<HTMLDivElement, StateKeeperPageProps
         </section>
 
         <section class="state-keeper__card state-keeper__settings">
-          <label>
+          <label class="state-keeper__setting-row">
             <span><strong>Automatic restore</strong><small>Restore the matching profile after cockpit stabilization.</small></span>
             <Switch
               appViewService={this.props.appViewService}
@@ -237,7 +256,7 @@ class StateKeeperPage extends GamepadUiView<HTMLDivElement, StateKeeperPageProps
               disabled={this.controlsDisabled}
             />
           </label>
-          <label>
+          <label class="state-keeper__setting-row">
             <span><strong>Record cockpit changes</strong><small>Update allowlisted values after the restore guard.</small></span>
             <Switch
               appViewService={this.props.appViewService}
@@ -246,6 +265,26 @@ class StateKeeperPage extends GamepadUiView<HTMLDivElement, StateKeeperPageProps
               disabled={this.controlsDisabled}
             />
           </label>
+          <div class="state-keeper__setting-row">
+            <span><strong>Bulk threshold</strong><small>Retry restore when simultaneous profile mismatches exceed this value.</small></span>
+            <div class="state-keeper__threshold-control">
+              <TTButton
+                key="Decrease bulk threshold"
+                type="secondary"
+                appViewService={this.props.appViewService}
+                callback={() => this.adjustBulkThreshold(-1)}
+                disabled={this.controlsDisabled}
+              />
+              <strong>{this.bulkThresholdLabel}</strong>
+              <TTButton
+                key="Increase bulk threshold"
+                type="secondary"
+                appViewService={this.props.appViewService}
+                callback={() => this.adjustBulkThreshold(1)}
+                disabled={this.controlsDisabled}
+              />
+            </div>
+          </div>
         </section>
 
         <p class="state-keeper__notice">{this.notice}</p>

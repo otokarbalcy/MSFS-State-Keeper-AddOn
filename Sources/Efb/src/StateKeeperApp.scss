@@ -28,14 +28,15 @@
 .state-keeper__connection-dot { width: 11px; height: 11px; border-radius: 50%; background: #d99b3d; }
 .state-keeper__connection--online .state-keeper__connection-dot { background: #4ed589; box-shadow: 0 0 10px #4ed58988; }
 .state-keeper__card { padding: 17px; border: 1px solid var(--sk-border); border-radius: 12px; background: rgba(26, 38, 53, .94); }
-.state-keeper__status-card { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.state-keeper__status-card { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .state-keeper__status-card div { display: flex; flex-direction: column; gap: 5px; }
 .state-keeper__status-card span, .state-keeper small { color: var(--sk-muted); }
 .state-keeper__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
 .state-keeper__settings { display: grid; gap: 14px; }
-.state-keeper__settings label { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-.state-keeper__settings label + label { padding-top: 14px; border-top: 1px solid var(--sk-border); }
-.state-keeper__settings label > span { display: flex; flex-direction: column; gap: 4px; }
+.state-keeper__setting-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.state-keeper__setting-row + .state-keeper__setting-row { padding-top: 14px; border-top: 1px solid var(--sk-border); }
+.state-keeper__setting-row > span { display: flex; flex-direction: column; gap: 4px; }
+.state-keeper__threshold-control { display: grid; grid-template-columns: minmax(120px, 1fr) 36px minmax(120px, 1fr); align-items: center; gap: 8px; min-width: 340px; text-align: center; }
 .state-keeper__notice { min-height: 20px; margin: 14px 2px; color: var(--sk-muted); }
 .state-keeper__values summary { cursor: pointer; font-weight: 700; }
 .state-keeper__values pre { margin: 14px 0 0; white-space: pre-wrap; color: var(--sk-muted); font-family: Consolas, monospace; font-size: 14px; line-height: 1.65; }
@@ -47,4 +48,6 @@
   .state-keeper { padding: 16px; }
   .state-keeper__status-card { grid-template-columns: 1fr; }
   .state-keeper__actions { grid-template-columns: 1fr; }
+  .state-keeper__setting-row { align-items: stretch; flex-direction: column; }
+  .state-keeper__threshold-control { min-width: 0; width: 100%; }
 }

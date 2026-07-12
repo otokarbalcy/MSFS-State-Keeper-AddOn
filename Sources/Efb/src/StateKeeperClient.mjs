@@ -82,6 +82,10 @@ export class StateKeeperClient {
     return this.send("set_recording", { enabled: Boolean(enabled) });
   }
 
+  setBulkChangeThreshold(threshold) {
+    return this.send("set_bulk_change_threshold", { threshold: Math.trunc(Number(threshold)) });
+  }
+
   send(command, fields = {}) {
     if (!this.listener) {
       return false;
@@ -140,6 +144,8 @@ export function defaultState() {
     profile_exists: false,
     auto_restore: true,
     recording_enabled: true,
+    bulk_change_threshold: 3,
+    bulk_restore_active: false,
     identity: { title: "", atc_id: "", atc_model: "" },
     current_values: {},
     saved_values: {},

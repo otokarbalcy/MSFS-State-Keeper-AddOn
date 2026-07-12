@@ -67,6 +67,7 @@ struct Settings {
     bool auto_restore = true;
     bool auto_learn = true;
     bool recording_enabled = true;
+    unsigned int bulk_change_threshold = 3;
     double stabilization_seconds = 10.0;
     double reset_guard_seconds = 12.0;
     double save_debounce_seconds = 5.0;

@@ -7,11 +7,14 @@
 #include "StateKeeperEngine.h"
 
 #include <chrono>
+#include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -21,6 +24,14 @@ constexpr const char* kProfileTempPath = "/work/state_keeper_profiles.tmp.json";
 constexpr const char* kCommandEvent = "MSFS.StateKeeper.Command.v1";
 constexpr const char* kStateEvent = "MSFS.StateKeeper.State.v1";
 constexpr unsigned int kParameterCount = 24;
+constexpr double kRepositoryRetrySeconds = 1.0;
+constexpr double kRepositoryMissingGraceSeconds = 10.0;
+
+enum class RepositoryLoadStatus {
+    Loaded,
+    Missing,
+    Invalid,
+};
 
 enum DataDefinitionId : unsigned int {
     DefinitionSnapshot = 1,
@@ -53,6 +64,10 @@ HANDLE g_simconnect = 0;
 statekeeper::StateKeeperEngine g_engine;
 double g_last_save = 0.0;
 double g_last_publish = -1.0;
+double g_repository_missing_since = -1.0;
+double g_repository_next_retry = 0.0;
+bool g_repository_ready = false;
+bool g_repository_issue_logged = false;
 
 double now_seconds() {
     using Clock = std::chrono::steady_clock;
@@ -84,23 +99,88 @@ bool write_text_file(const char* path, const std::string& text) {
     return output.good();
 }
 
-statekeeper::Repository load_repository() {
-    statekeeper::Repository repository;
+RepositoryLoadStatus load_repository(statekeeper::Repository& repository) {
     std::string text;
     std::string error;
-    if (!read_text_file(kProfilePath, text) && !read_text_file(kProfileBackupPath, text)) {
-        log_line("no profile repository found; starting with defaults");
-        return repository;
+    bool found_file = false;
+
+    if (read_text_file(kProfilePath, text)) {
+        found_file = true;
+        if (statekeeper::decode_repository_json(text, repository, error)) {
+            return RepositoryLoadStatus::Loaded;
+        }
     }
-    if (!statekeeper::decode_repository_json(text, repository, error)) {
-        log_line("profile repository is invalid; starting with defaults");
-        return {};
+
+    text.clear();
+    error.clear();
+    if (read_text_file(kProfileBackupPath, text)) {
+        found_file = true;
+        statekeeper::Repository backup;
+        if (statekeeper::decode_repository_json(text, backup, error)) {
+            repository = std::move(backup);
+            return RepositoryLoadStatus::Loaded;
+        }
     }
-    log_line("profile repository loaded");
-    return repository;
+
+    return found_file ? RepositoryLoadStatus::Invalid : RepositoryLoadStatus::Missing;
+}
+
+bool ensure_repository_ready(double now, bool confirm_missing) {
+    if (g_repository_ready) {
+        return true;
+    }
+    if (now < g_repository_next_retry) {
+        return false;
+    }
+    g_repository_next_retry = now + kRepositoryRetrySeconds;
+
+    statekeeper::Repository repository;
+    const RepositoryLoadStatus status = load_repository(repository);
+    if (status == RepositoryLoadStatus::Loaded) {
+        g_engine = statekeeper::StateKeeperEngine(std::move(repository));
+        g_repository_ready = true;
+        g_repository_missing_since = -1.0;
+        g_repository_issue_logged = false;
+        log_line("profile repository loaded");
+        return true;
+    }
+
+    if (status == RepositoryLoadStatus::Invalid) {
+        if (!g_repository_issue_logged) {
+            log_line("profile repository and backup are invalid; writes remain locked");
+            g_repository_issue_logged = true;
+        }
+        g_repository_missing_since = -1.0;
+        return false;
+    }
+
+    if (!confirm_missing) {
+        return false;
+    }
+    if (g_repository_missing_since < 0.0) {
+        g_repository_missing_since = now;
+        if (!g_repository_issue_logged) {
+            log_line("profile repository not visible in flight; waiting before first-profile creation");
+            g_repository_issue_logged = true;
+        }
+        return false;
+    }
+    if (now - g_repository_missing_since < kRepositoryMissingGraceSeconds) {
+        return false;
+    }
+
+    g_engine = statekeeper::StateKeeperEngine({});
+    g_repository_ready = true;
+    g_repository_issue_logged = false;
+    log_line("no profile repository confirmed after startup grace; enabling first-profile creation");
+    return true;
 }
 
 bool save_repository() {
+    if (!g_repository_ready) {
+        log_line("profile write blocked until repository hydration completes");
+        return false;
+    }
     const std::string text = statekeeper::encode_repository_json(g_engine.repository());
     if (!write_text_file(kProfileTempPath, text)) {
         log_line("profile write failed");
@@ -158,10 +238,12 @@ void execute_pending_actions() {
 
 void run_periodic_work() {
     const double now = now_seconds();
-    g_engine.tick(now);
-    execute_pending_actions();
-    if (g_engine.dirty() && now - g_last_save >= g_engine.repository().settings.save_debounce_seconds) {
-        save_repository();
+    if (g_repository_ready) {
+        g_engine.tick(now);
+        execute_pending_actions();
+        if (g_engine.dirty() && now - g_last_save >= g_engine.repository().settings.save_debounce_seconds) {
+            save_repository();
+        }
     }
     publish_state(false);
 }
@@ -173,12 +255,22 @@ void process_snapshot(const SimSnapshot& snapshot) {
     identity.atc_model = snapshot.atc_model;
     identity.flight_number = snapshot.flight_number;
 
+    const double now = now_seconds();
+    if (!identity.ready() || !ensure_repository_ready(now, true)) {
+        return;
+    }
+
     statekeeper::Values values;
     const auto& catalog = statekeeper::parameter_catalog();
     for (unsigned int index = 0; index < kParameterCount && index < catalog.size(); ++index) {
         values[catalog[index].key] = snapshot.values[index];
     }
-    g_engine.on_snapshot(identity, values, now_seconds());
+    g_engine.on_snapshot(identity, values, now);
+    if (g_engine.take_bulk_change_suppressed()) {
+        log_line(g_engine.bulk_restore_active()
+            ? "bulk cockpit change detected; saved profile preserved and restore retry started"
+            : "bulk cockpit change ignored; saved profile preserved");
+    }
     execute_pending_actions();
 }
 
@@ -187,10 +279,15 @@ void CALLBACK dispatch_proc(SIMCONNECT_RECV* data, DWORD, void*) {
     case SIMCONNECT_RECV_ID_EVENT: {
         const auto* event = reinterpret_cast<SIMCONNECT_RECV_EVENT*>(data);
         const double now = now_seconds();
-        if (event->uEventID == EventSimStart) g_engine.on_system_event(statekeeper::SystemEvent::SimStart, now);
-        else if (event->uEventID == EventAircraftLoaded) g_engine.on_system_event(statekeeper::SystemEvent::AircraftLoaded, now);
-        else if (event->uEventID == EventFlightLoaded) g_engine.on_system_event(statekeeper::SystemEvent::FlightLoaded, now);
-        else if (event->uEventID == EventSimStop) g_engine.on_system_event(statekeeper::SystemEvent::SimStop, now);
+        ensure_repository_ready(now, false);
+        if (g_repository_ready) {
+            if (event->uEventID == EventSimStart) g_engine.on_system_event(statekeeper::SystemEvent::SimStart, now);
+            else if (event->uEventID == EventAircraftLoaded) g_engine.on_system_event(statekeeper::SystemEvent::AircraftLoaded, now);
+            else if (event->uEventID == EventFlightLoaded) g_engine.on_system_event(statekeeper::SystemEvent::FlightLoaded, now);
+            else if (event->uEventID == EventSimStop) g_engine.on_system_event(statekeeper::SystemEvent::SimStop, now);
+        } else if (event->uEventID == EventSimStop) {
+            g_repository_missing_since = -1.0;
+        }
         break;
     }
     case SIMCONNECT_RECV_ID_SIMOBJECT_DATA: {
@@ -202,7 +299,9 @@ void CALLBACK dispatch_proc(SIMCONNECT_RECV* data, DWORD, void*) {
         break;
     }
     case SIMCONNECT_RECV_ID_QUIT:
-        g_engine.on_system_event(statekeeper::SystemEvent::Quit, now_seconds());
+        if (g_repository_ready) {
+            g_engine.on_system_event(statekeeper::SystemEvent::Quit, now_seconds());
+        }
         break;
     default:
         break;
@@ -257,10 +356,38 @@ bool command_enabled(const std::string& command) {
         || command.find("\"enabled\": true") != std::string::npos;
 }
 
+bool command_unsigned_field(const std::string& command, const char* field, unsigned int& value) {
+    const std::string token = std::string("\"") + field + "\"";
+    std::size_t position = command.find(token);
+    if (position == std::string::npos) {
+        return false;
+    }
+    position = command.find(':', position + token.size());
+    if (position == std::string::npos) {
+        return false;
+    }
+    ++position;
+    while (position < command.size() && std::isspace(static_cast<unsigned char>(command[position]))) {
+        ++position;
+    }
+    char* end = nullptr;
+    const unsigned long parsed = std::strtoul(command.c_str() + position, &end, 10);
+    if (end == command.c_str() + position || parsed < 1 || parsed > kParameterCount) {
+        return false;
+    }
+    value = static_cast<unsigned int>(parsed);
+    return true;
+}
+
 void on_command(const char* buffer, unsigned int size, void*) {
+    const double now = now_seconds();
+    if (!ensure_repository_ready(now, false)) {
+        publish_state(true);
+        return;
+    }
     const std::string command(buffer, size);
     if (command.find("restore_now") != std::string::npos) {
-        g_engine.restore_now(now_seconds());
+        g_engine.restore_now(now);
         execute_pending_actions();
     } else if (command.find("learn_current") != std::string::npos) {
         g_engine.learn_current();
@@ -268,6 +395,11 @@ void on_command(const char* buffer, unsigned int size, void*) {
         g_engine.set_auto_restore(command_enabled(command));
     } else if (command.find("set_recording") != std::string::npos) {
         g_engine.set_recording(command_enabled(command));
+    } else if (command.find("set_bulk_change_threshold") != std::string::npos) {
+        unsigned int threshold = 0;
+        if (command_unsigned_field(command, "threshold", threshold)) {
+            g_engine.set_bulk_change_threshold(threshold);
+        }
     }
     publish_state(true);
 }
@@ -275,7 +407,12 @@ void on_command(const char* buffer, unsigned int size, void*) {
 }  // namespace
 
 extern "C" MSFS_CALLBACK void module_init(void) {
-    g_engine = statekeeper::StateKeeperEngine(load_repository());
+    g_engine = statekeeper::StateKeeperEngine();
+    g_repository_ready = false;
+    g_repository_missing_since = -1.0;
+    g_repository_next_retry = 0.0;
+    g_repository_issue_logged = false;
+    ensure_repository_ready(now_seconds(), false);
     fsCommBusRegister(kCommandEvent, on_command, nullptr);
     if (!configure_simconnect()) {
         log_line("SimConnect initialization failed");
@@ -286,7 +423,7 @@ extern "C" MSFS_CALLBACK void module_init(void) {
 }
 
 extern "C" MSFS_CALLBACK void module_deinit(void) {
-    if (g_engine.dirty()) {
+    if (g_repository_ready && g_engine.dirty()) {
         save_repository();
     }
     fsCommBusUnregister(kCommandEvent, on_command);

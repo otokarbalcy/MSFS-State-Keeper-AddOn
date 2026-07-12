@@ -32,6 +32,11 @@
 - CommBus messages use versioned JSON objects and stable event names beginning with `MSFS.StateKeeper.`.
 - EFB SDK dependencies must be staged from the installed SDK into ignored local `.sdk/`; do not modify or track copies of the SDK samples.
 - First-session learning may create a profile only after cockpit identity is ready and the stabilization delay has elapsed; restore never runs without an exact profile key.
+- Cold-start persistence remains write-locked until `/work` repository hydration succeeds or repeated in-flight checks confirm that no profile repository exists; invalid primary and backup files must never be replaced with defaults.
+- Automatic restore starts once after stabilization; repeat transmissions are allowed only while a detected bulk mismatch keeps the restore latch active.
+- `bulk_change_threshold` is persisted in the repository, defaults to 3, and is configurable from 1 to the allowlist size through EFB; bulk means a simultaneous profile-mismatch count strictly greater than the threshold.
+- A detected bulk reset/default event preserves the complete profile and starts a latched restore cycle. Retry only remaining mismatches after each reset guard until the cockpit fully matches, or stop immediately when automatic restore is disabled.
+- Below-threshold operator changes after normal restore must update the profile and must not trigger automatic re-restore.
 
 # Verification
 

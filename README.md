@@ -10,7 +10,9 @@ It runs entirely inside MSFS as a standalone WASM module. The included EFB app s
 - profiles keyed by the exact aircraft `TITLE + ATC_ID`,
 - automatic or manual restore after cockpit stabilization,
 - recording of later allowlisted cockpit changes,
-- reset guard to prevent initialization defaults from overwriting a restored profile,
+- cold-start storage hydration to prevent an unavailable saved repository from being replaced with defaults,
+- configurable bulk-change threshold with restore retries until every saved value is confirmed in the cockpit,
+- reset guard followed by normal recording of changes that stay within the bulk threshold,
 - in-simulator EFB status, restore, learn, and recording controls,
 - private persistent storage; no external application is required.
 
@@ -33,7 +35,7 @@ To update, replace the existing `msfs-state-keeper-addon` folder. Do not install
 
 On the first flight with an aircraft, State Keeper waits for the cockpit to become ready and stable, then learns the supported settings. Continue using the cockpit normally; later allowlisted changes are recorded automatically.
 
-On the next flight with the same aircraft identity, the saved profile is restored automatically after stabilization.
+On the next flight with the same aircraft identity, the saved profile is restored automatically after stabilization. After the startup reset guard ends, changes that stay within the configured bulk threshold are recorded normally. A change above the threshold preserves the profile and retries restore until the cockpit matches it.
 
 Open **EFB → Apps → MSFS State Keeper** to:
 
@@ -41,6 +43,7 @@ Open **EFB → Apps → MSFS State Keeper** to:
 - restore the current profile immediately,
 - enable or disable automatic restore,
 - pause or resume cockpit-change recording,
+- configure the persisted bulk threshold (default 3; bulk starts above the selected value),
 - replace the active profile with current values using the two-step **Learn current** confirmation,
 - inspect the saved values.
 

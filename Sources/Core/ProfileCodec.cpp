@@ -200,6 +200,11 @@ bool parse_settings(JsonCursor& cursor, Settings& settings) {
             if (!cursor.boolean(settings.auto_learn)) return false;
         } else if (key == "recording_enabled") {
             if (!cursor.boolean(settings.recording_enabled)) return false;
+        } else if (key == "bulk_change_threshold") {
+            double threshold = 0.0;
+            if (!cursor.number(threshold) || threshold < 1.0
+                || threshold > static_cast<double>(parameter_catalog().size())) return false;
+            settings.bulk_change_threshold = static_cast<unsigned int>(threshold);
         } else if (key == "stabilization_seconds") {
             if (!cursor.number(settings.stabilization_seconds)) return false;
         } else if (key == "reset_guard_seconds") {
@@ -376,6 +381,7 @@ std::string encode_repository_json(const Repository& repository) {
         << "    \"auto_restore\": " << (settings.auto_restore ? "true" : "false") << ",\n"
         << "    \"auto_learn\": " << (settings.auto_learn ? "true" : "false") << ",\n"
         << "    \"recording_enabled\": " << (settings.recording_enabled ? "true" : "false") << ",\n"
+        << "    \"bulk_change_threshold\": " << settings.bulk_change_threshold << ",\n"
         << "    \"stabilization_seconds\": " << settings.stabilization_seconds << ",\n"
         << "    \"reset_guard_seconds\": " << settings.reset_guard_seconds << ",\n"
         << "    \"save_debounce_seconds\": " << settings.save_debounce_seconds << "\n"

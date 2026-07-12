@@ -17,6 +17,7 @@
 - Closing, suspending, or failing to load EFB must not affect headless automatic restore and recording.
 - SDK samples are read-only inputs. Build preparation may copy required dependencies only into ignored local `.sdk/`.
 - Controls must remain usable with mouse/touch and MSFS EFB gamepad navigation.
+- The bulk threshold control publishes `set_bulk_change_threshold`, renders the module-confirmed value and retry state, and constrains input to the 1-24 allowlist range; persistence remains owned by WASM.
 
 # Work Guidance
 
